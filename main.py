@@ -5,7 +5,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 from langchain.agents import create_agent
-from langchain.tools import tool
+from langchain.agents.structured_output import ProviderStrategy
 from langchain_core.messages import HumanMessage
 from langchain_openai import ChatOpenAI
 from langchain_tavily import TavilySearch
@@ -26,9 +26,9 @@ class AgentResponse(BaseModel):
     )
 
 
-llm = ChatOpenAI(model="gpt-6.2-sol")
+llm = ChatOpenAI(model="gpt-6.2-sol", use_responses_api=True, reasoning_effort="low")
 tools = [TavilySearch()]
-agent = create_agent(model=llm, tools=tools, response_format=AgentResponse)
+agent = create_agent(model=llm, tools=tools, response_format=ProviderStrategy(AgentResponse))
 
 
 def main():
@@ -40,7 +40,8 @@ def main():
             )
         }
     )
-    print(result)
+    response = result.get("structured_response")
+    print(response.model_dump_json(indent=2) if response else result["messages"][-1].text)
 
 
 if __name__ == "__main__":
